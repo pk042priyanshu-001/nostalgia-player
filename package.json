@@ -1,13 +1,20 @@
 {
   "name": "nostalgia-player",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "A calm, beautiful devotional music player powered by a YouTube playlist.",
   "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "preview": "vite preview",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run lint && npm run test && npm run build"
   },
   "dependencies": {
     "react": "^19.2.8",
@@ -22,6 +29,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.3",
     "globals": "^17.7.0",
-    "vite": "^8.2.0"
+    "vite": "^8.2.0",
+    "vitest": "^5.1.2"
   }
 }

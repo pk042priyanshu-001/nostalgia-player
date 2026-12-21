@@ -1,16 +1,98 @@
-# React + Vite
+# Bhakti Center · Devotional Player
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A calm, full-screen music player for devotional songs. It plays a YouTube
+playlist in the background (audio only) over a starry, slowly breathing
+artwork of Lord Shiva.
 
-Currently, two official plugins are available:
+![Preview](public/og-image.jpg)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Features
 
-## React Compiler
+- **Full playback controls:** play/pause, next/previous, a seek bar with the buffered amount shown, and volume/mute
+- **Shuffle and repeat** (off → whole playlist → one song)
+- **Queue drawer** with every song's title and artwork, plus search. Tap any song to play it.
+- **Sleep timer** (15 min to 1½ h, or "end of this song"). The music fades out gently before stopping.
+- **Picks up where you left off:** the song, the position in it, your volume, shuffle and repeat are remembered.
+- **Share a song:** copies a link (or opens the share sheet on phones) that opens straight to that song.
+- **Keyboard shortcuts:** press `?` to see them all.
+- **Handles problems on its own:** songs that can't be embedded are skipped, network failures show a "Try again" screen, and it retries automatically when you come back online.
+- **Nice touches:** a spinning vinyl with the song's artwork, a soft glow behind it, an animated equalizer, twinkling stars, and the song name in the browser tab
+- **Works on phones:** layout adapts to phones (including notches), there's a home-screen icon and web app manifest, and all motion turns off for people who prefer reduced motion.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Getting started
 
-## Expanding the ESLint configuration
+You need [Node.js](https://nodejs.org) 20.19 or newer.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+```bash
+npm install      # once, to download dependencies
+npm run dev      # start a local server with live reload → http://localhost:5173
+```
+
+### Other commands
+
+| Command           | What it does                                       |
+| ----------------- | -------------------------------------------------- |
+| `npm run build`   | Creates the production site in `dist/`             |
+| `npm run preview` | Serves the built `dist/` folder locally to test it |
+| `npm run lint`    | Checks the code for mistakes                       |
+| `npm test`        | Runs the unit tests                                |
+| `npm run check`   | Lint + test + build, all in one                    |
+
+## Using a different playlist
+
+1. Copy `.env.example` to `.env.local`.
+2. Replace the id with your playlist's id (the part after `list=` in its URL).
+3. Restart `npm run dev`.
+
+The playlist must be **public** or **unlisted**. Songs whose owners have
+disabled embedding are skipped automatically.
+
+## Deploying
+
+The build uses relative paths, so `dist/` works on any static host: GitHub
+Pages, Netlify, Vercel or Cloudflare Pages.
+
+**GitHub Pages (already set up):** `.github/workflows/deploy.yml` builds and
+publishes the site every time you push to `main`. Turn it on once in
+**GitHub → Settings → Pages → Source: GitHub Actions**. The site will then be at
+`https://<your-username>.github.io/nostalgia-player/`.
+
+**Tip:** link previews on WhatsApp and similar apps work best with an absolute
+image URL. Once you know your site's address, change the `og:image` line in
+`index.html` to the full URL, e.g. `https://<you>.github.io/nostalgia-player/og-image.jpg`.
+
+## How it works
+
+```
+src/
+├── App.jsx                   Page layout, keyboard shortcuts, sharing
+├── config.js                 Playlist id and other settings
+├── player/PlayerController.js  The brain: talks to YouTube, queue, shuffle,
+│                               repeat, sleep timer, saving progress
+├── hooks/                    Small React helpers (player state, toasts, …)
+├── components/               UI pieces (player card, queue, menus, …)
+└── lib/                      Plain helper functions (+ their tests)
+```
+
+- A hidden YouTube player (the official [IFrame Player API](https://developers.google.com/youtube/iframe_api_reference))
+  provides the audio. We read the playlist's song list from it once, then
+  play songs one at a time, so we fully control shuffle, repeat and skipping.
+- `PlayerController` is a plain JavaScript class, not a React component.
+  YouTube calls it directly, and React re-renders whenever its state changes
+  (via `useSyncExternalStore`).
+- Song titles for the queue come from YouTube's public oEmbed endpoint (no API
+  key) and are cached in `localStorage`.
+
+## Known limitations
+
+- **Phones and background play:** mobile browsers usually pause YouTube when
+  the screen locks or you switch apps. This is a YouTube/browser rule that a
+  web page can't override.
+- **Volume on iPhone:** iOS doesn't let web pages change the volume, so the
+  slider is hidden on touch devices. Use the hardware buttons.
+- The equalizer animation is decorative. YouTube doesn't give web pages access
+  to the audio data.
+
+## Credits
+
+Music streams from YouTube; all songs belong to their respective artists.

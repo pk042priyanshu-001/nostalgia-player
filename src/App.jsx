@@ -1,228 +1,139 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import "./App.css";
+import { APP_NAME, PLAYLIST_ID, PLAYLIST_URL } from "./config";
+import { usePlayer } from "./hooks/usePlayer";
+import { useToasts } from "./hooks/useToasts";
+import { useFullscreen } from "./hooks/useFullscreen";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { Backdrop } from "./components/Backdrop";
+import { TopBar } from "./components/TopBar";
+import { PlayerCard } from "./components/PlayerCard";
+import { QueuePanel } from "./components/QueuePanel";
+import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { Toasts } from "./components/Toasts";
 
-const PLAYLIST_ID = "PLGJ7g16SnT0z34kR5RpcTvnZR7ZqW9Ilb";
+export default function App() {
+  const hostRef = useRef(null);
+  const [controller, state] = usePlayer(PLAYLIST_ID, hostRef);
+  const [toasts, showToast] = useToasts();
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
+  const fullscreen = useFullscreen();
+  const ready = state.status === "ready";
 
-const PLAYLIST_URL =
-  "https://music.youtube.com/playlist?list=PLGJ7g16SnT0z34kR5RpcTvnZR7ZqW9Ilb";
+  useEffect(() => controller.onNotice(showToast), [controller, showToast]);
 
-function App() {
-  const playerRef = useRef(null);
-
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [playerReady, setPlayerReady] = useState(false);
-
-  const [song, setSong] = useState({
-    title: "Loading...",
-    artist: "",
-    thumbnail: "",
-  });
-
-  // Get information about the currently playing YouTube video
-  const updateSongInfo = () => {
-    if (!playerRef.current) return;
-
-    const videoData = playerRef.current.getVideoData();
-
-    if (!videoData || !videoData.video_id) return;
-
-    const videoId = videoData.video_id;
-
-    setSong({
-      title: videoData.title || "Unknown song",
-      artist: videoData.author || "",
-      thumbnail: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-    });
-  };
-
+  // Show what's playing in the browser tab.
   useEffect(() => {
-    const script = document.createElement("script");
+    const { title } = state.track;
+    document.title = title
+      ? `${state.isPlaying ? "▶ " : ""}${title} · ${APP_NAME}`
+      : `${APP_NAME} · Devotional Player`;
+  }, [state.track, state.isPlaying]);
 
-    script.src = "https://www.youtube.com/iframe_api";
-    script.async = true;
+  // If loading failed because the connection dropped, retry once it's back.
+  useEffect(() => {
+    if (state.status !== "error") return;
+    const onOnline = () => controller.retry();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [state.status, controller]);
 
-    document.body.appendChild(script);
+  const share = useCallback(async () => {
+    const url = controller.shareUrl();
+    const title = controller.getSnapshot().track.title || APP_NAME;
 
-    window.onYouTubeIframeAPIReady = () => {
-      playerRef.current = new window.YT.Player("youtube-player", {
-        height: "200",
-        width: "200",
-
-        playerVars: {
-          listType: "playlist",
-          list: PLAYLIST_ID,
-          playsinline: 1,
-          controls: 0,
-        },
-
-        events: {
-          onReady: (event) => {
-            setPlayerReady(true);
-
-            // Give YouTube a moment to load the first playlist item
-            setTimeout(() => {
-              updateSongInfo();
-            }, 1000);
-          },
-
-          onStateChange: (event) => {
-            if (event.data === window.YT.PlayerState.PLAYING) {
-              setIsPlaying(true);
-              updateSongInfo();
-            }
-
-            if (event.data === window.YT.PlayerState.PAUSED) {
-              setIsPlaying(false);
-              updateSongInfo();
-            }
-
-            if (event.data === window.YT.PlayerState.BUFFERING) {
-              updateSongInfo();
-            }
-
-            if (event.data === window.YT.PlayerState.CUED) {
-              updateSongInfo();
-            }
-
-            if (event.data === window.YT.PlayerState.ENDED) {
-              setIsPlaying(false);
-            }
-          },
-
-          onError: (event) => {
-            console.error("YouTube player error:", event.data);
-          },
-        },
-      });
-    };
-
-    return () => {
-      if (playerRef.current) {
-        playerRef.current.destroy();
+    // Phones get the native share sheet; desktops get a copied link.
+    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await navigator.share({ title, text: `🎵 ${title}`, url });
+      } catch {
+        // User closed the share sheet.
       }
-
-      const existingScript = document.querySelector(
-        'script[src="https://www.youtube.com/iframe_api"]'
-      );
-
-      if (existingScript) {
-        existingScript.remove();
-      }
-
-      delete window.onYouTubeIframeAPIReady;
-    };
-  }, []);
-
-  const togglePlay = () => {
-    if (!playerRef.current || !playerReady) return;
-
-    if (isPlaying) {
-      playerRef.current.pauseVideo();
-    } else {
-      playerRef.current.playVideo();
+      return;
     }
-  };
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast("Link copied: it opens straight to this song");
+    } catch {
+      window.prompt("Copy this link:", url);
+    }
+  }, [controller, showToast]);
 
-  const nextSong = () => {
-    if (!playerRef.current || !playerReady) return;
-
-    playerRef.current.nextVideo();
-
-    setTimeout(() => {
-      updateSongInfo();
-    }, 500);
-  };
-
-  const previousSong = () => {
-    if (!playerRef.current || !playerReady) return;
-
-    playerRef.current.previousVideo();
-
-    setTimeout(() => {
-      updateSongInfo();
-    }, 500);
-  };
+  useKeyboardShortcuts({
+    " ": () => controller.togglePlay(),
+    k: () => controller.togglePlay(),
+    n: () => controller.next(),
+    p: () => controller.previous(),
+    "shift+ArrowRight": () => controller.next(),
+    "shift+ArrowLeft": () => controller.previous(),
+    ArrowRight: () => controller.seekBy(10),
+    ArrowLeft: () => controller.seekBy(-10),
+    l: () => controller.seekBy(10),
+    j: () => controller.seekBy(-10),
+    ArrowUp: () => controller.changeVolumeBy(5),
+    ArrowDown: () => controller.changeVolumeBy(-5),
+    m: () => controller.toggleMute(),
+    s: () => ready && controller.toggleShuffle(),
+    r: () => ready && controller.cycleRepeat(),
+    q: () => ready && setQueueOpen((open) => !open),
+    t: () => setSleepMenuOpen((open) => !open),
+    f: () => fullscreen.toggle(),
+    "?": () => setShortcutsOpen((open) => !open),
+    Escape: () => {
+      setQueueOpen(false);
+      setSleepMenuOpen(false);
+    },
+  });
 
   return (
     <main className="experience">
+      <Backdrop isPlaying={state.isPlaying} />
 
-      {/* Playlist button */}
-      <div className="top-bar">
-        <button
-          className="playlist-button"
-          onClick={() => window.open(PLAYLIST_URL, "_blank")}
-        >
-          Playlist <span>↗</span>
-        </button>
-      </div>
+      {/* The real YouTube player lives here, invisible. We only use its audio. */}
+      <div ref={hostRef} className="youtube-host" aria-hidden="true" />
 
-      {/* Hidden YouTube player */}
-      <div id="youtube-player" className="youtube-player" />
+      <h1 className="visually-hidden">{APP_NAME}: devotional music player</h1>
 
-      {/* Music player */}
-      <div className="player">
+      <TopBar
+        ready={ready}
+        sleep={state.sleep}
+        sleepMenuOpen={sleepMenuOpen}
+        onSleepMenuOpenChange={setSleepMenuOpen}
+        onSleepSelect={(option) => controller.setSleepTimer(option)}
+        onOpenQueue={() => setQueueOpen(true)}
+        onShare={share}
+        onShowShortcuts={() => setShortcutsOpen(true)}
+        fullscreen={fullscreen}
+      />
 
-        {/* Cover */}
-        <div className="cover-wrapper">
-          {song.thumbnail ? (
-            <img
-              src={song.thumbnail}
-              alt=""
-              className="cover-image"
-            />
-          ) : (
-            <div className="cover-placeholder" />
-          )}
-        </div>
-
-        {/* Song information */}
-        <div className="song-info">
-
-          <div className="song-title">
-            {song.title}
+      {state.status === "error" ? (
+        <div className="notice-card player-error" role="alert">
+          <h2>The music paused for a moment</h2>
+          <p>{state.error}</p>
+          <div className="notice-actions">
+            <button type="button" className="primary-button" onClick={() => controller.retry()}>
+              Try again
+            </button>
+            <a className="secondary-button" href={PLAYLIST_URL} target="_blank" rel="noopener noreferrer">
+              Open on YouTube Music
+            </a>
           </div>
-
-          {song.artist && (
-            <div className="song-artist">
-              {song.artist}
-            </div>
-          )}
-
         </div>
+      ) : (
+        <PlayerCard controller={controller} state={state} />
+      )}
 
-        {/* Controls */}
-        <div className="controls">
+      <QueuePanel
+        open={queueOpen}
+        onClose={() => setQueueOpen(false)}
+        state={state}
+        onPlay={(id) => controller.playId(id)}
+      />
 
-          <button
-            className="control-button"
-            onClick={previousSong}
-            aria-label="Previous song"
-          >
-            <span>‹</span>
-          </button>
-
-          <button
-            className="play-button"
-            onClick={togglePlay}
-            aria-label={isPlaying ? "Pause" : "Play"}
-          >
-            {isPlaying ? "Ⅱ" : "▶"}
-          </button>
-
-          <button
-            className="control-button"
-            onClick={nextSong}
-            aria-label="Next song"
-          >
-            <span>›</span>
-          </button>
-
-        </div>
-
-      </div>
-
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <Toasts toasts={toasts} />
     </main>
   );
 }
-
-export default App;
