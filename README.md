@@ -49,17 +49,21 @@ disabled embedding are skipped automatically.
 
 ## Deploying
 
-The build uses relative paths, so `dist/` works on any static host: GitHub
-Pages, Netlify, Vercel or Cloudflare Pages.
+The site is hosted on **Netlify**, which is linked to this GitHub repo:
 
-**GitHub Pages (already set up):** `.github/workflows/deploy.yml` builds and
-publishes the site every time you push to `main`. Turn it on once in
-**GitHub → Settings → Pages → Source: GitHub Actions**. The site will then be at
-`https://<your-username>.github.io/nostalgia-player/`.
+- Every push to `main` makes Netlify rebuild and publish the site automatically.
+- Every pull request gets its own **deploy preview** link, so you can try changes before merging.
+- Build settings (command, output folder, Node version, caching headers) live in `netlify.toml`.
+
+Separately, GitHub runs `.github/workflows/ci.yml` (lint + tests + build) on
+every push and pull request, so you'll see a ✅ or ❌ next to each commit.
+
+The build uses relative paths, so `dist/` would also work on any other static
+host (GitHub Pages, Vercel, Cloudflare Pages…).
 
 **Tip:** link previews on WhatsApp and similar apps work best with an absolute
-image URL. Once you know your site's address, change the `og:image` line in
-`index.html` to the full URL, e.g. `https://<you>.github.io/nostalgia-player/og-image.jpg`.
+image URL. Change the `og:image` line in `index.html` to the full URL, e.g.
+`https://<your-site>.netlify.app/og-image.jpg`.
 
 ## How it works
 
