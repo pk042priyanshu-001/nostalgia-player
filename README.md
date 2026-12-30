@@ -16,6 +16,7 @@ artwork of Lord Shiva.
 - **Share a song:** copies a link (or opens the share sheet on phones) that opens straight to that song.
 - **Keyboard shortcuts:** press `?` to see them all.
 - **Handles problems on its own:** songs that can't be embedded are skipped, network failures show a "Try again" screen, and it retries automatically when you come back online.
+- **Wallpapers:** choose from the original artwork or 11 public-domain paintings of Shiva, Krishna, Ram, Hanuman, Ganesh, Lakshmi, Saraswati, Durga and Murugan (press `W`). Your choice is remembered, and wallpapers crossfade when you switch.
 - **Nice touches:** a spinning vinyl with the song's artwork, a soft glow behind it, an animated equalizer, twinkling stars, and the song name in the browser tab
 - **Works on phones:** layout adapts to phones (including notches), there's a home-screen icon and web app manifest, and all motion turns off for people who prefer reduced motion.
 
@@ -94,9 +95,27 @@ src/
   web page can't override.
 - **Volume on iPhone:** iOS doesn't let web pages change the volume, so the
   slider is hidden on touch devices. Use the hardware buttons.
+- **VPNs:** on a VPN (for example Cloudflare WARP), YouTube often shows its
+  "confirm you're not a bot" check and refuses to play embedded videos. The
+  player then asks you to turn the VPN off and try again.
 - The equalizer animation is decorative. YouTube doesn't give web pages access
   to the audio data.
+
+## Adding a wallpaper
+
+1. Put `<name>.webp` (about 1400px tall) and `<name>-thumb.webp` (about 240×320)
+   in `src/assets/wallpapers/`.
+2. Add an entry for it in `src/wallpapers.js`.
+3. Only use images you own, or that are public domain or openly licensed.
+   Something being on Google doesn't make it free to use.
 
 ## Credits
 
 Music streams from YouTube; all songs belong to their respective artists.
+
+The wallpaper paintings are in the **public domain** and come from
+[Wikimedia Commons](https://commons.wikimedia.org). Most are by Raja Ravi Varma
+(1848–1906) and his Ravi Varma Press. The Radha & Krishna print is a Calcutta
+lithograph from about 1895 in the British Museum's collection. Each painting's
+source link is shown in the wallpaper picker and listed in `src/wallpapers.js`.
+They were cropped to remove paper margins and resized for the web.

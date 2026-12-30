@@ -1,5 +1,5 @@
 import { PLAYLIST_URL } from "../config";
-import { CollapseIcon, ExpandIcon, ExternalIcon, KeyboardIcon, QueueIcon, ShareIcon } from "./Icons";
+import { CollapseIcon, ExpandIcon, ExternalIcon, ImageIcon, KeyboardIcon, QueueIcon, ShareIcon } from "./Icons";
 import { SleepTimerMenu } from "./SleepTimerMenu";
 
 export function TopBar({
@@ -11,10 +11,15 @@ export function TopBar({
   onOpenQueue,
   onShare,
   onShowShortcuts,
+  onOpenWallpapers,
   fullscreen,
 }) {
   return (
     <header className="top-bar">
+      <button type="button" className="chip" onClick={onOpenWallpapers} aria-label="Change wallpaper" title="Wallpaper (W)">
+        <ImageIcon size={17} />
+      </button>
+
       <SleepTimerMenu
         sleep={sleep}
         open={sleepMenuOpen}

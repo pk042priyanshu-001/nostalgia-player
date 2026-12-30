@@ -23,29 +23,73 @@ function makeStars(count) {
   }));
 }
 
-/** The artwork, a slow "breathing" zoom while music plays, and twinkling stars. */
-export function Backdrop({ isPlaying }) {
+function Stars() {
   const [stars] = useState(() => makeStars(46));
+  return (
+    <div className="stars">
+      {stars.map((star) => (
+        <span
+          key={star.id}
+          className="star"
+          style={{
+            left: star.left,
+            top: star.top,
+            width: star.size,
+            height: star.size,
+            animationDelay: star.delay,
+            animationDuration: star.duration,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * One wallpaper. The original artwork fills the screen; paintings are shown
+ * whole, like framed art, over a blurred, darkened copy of themselves.
+ */
+function WallpaperLayer({ wallpaper, entering, onEntered }) {
+  return (
+    <div
+      className={`wallpaper ${entering ? "is-entering" : ""}`}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) onEntered?.();
+      }}
+    >
+      {wallpaper.src ? (
+        <>
+          <div className="wallpaper-fill" style={{ backgroundImage: `url("${wallpaper.src}")` }} />
+          <div className="wallpaper-frame">
+            <img className="wallpaper-art" src={wallpaper.src} alt="" decoding="async" />
+          </div>
+        </>
+      ) : (
+        <div className="backdrop-image" />
+      )}
+    </div>
+  );
+}
+
+/** The wallpaper (crossfading when it changes), a slow "breathing" zoom while music plays, and stars. */
+export function Backdrop({ isPlaying, wallpaper }) {
+  // Keep the outgoing wallpaper on screen until the new one has faded in.
+  // (Adjusting state while rendering is React's recommended pattern for this.)
+  const [layers, setLayers] = useState({ current: wallpaper, previous: null });
+  if (layers.current.id !== wallpaper.id) {
+    setLayers({ current: wallpaper, previous: layers.current });
+  }
 
   return (
     <div className={`backdrop ${isPlaying ? "is-playing" : ""}`} aria-hidden="true">
-      <div className="backdrop-image" />
-      <div className="stars">
-        {stars.map((star) => (
-          <span
-            key={star.id}
-            className="star"
-            style={{
-              left: star.left,
-              top: star.top,
-              width: star.size,
-              height: star.size,
-              animationDelay: star.delay,
-              animationDuration: star.duration,
-            }}
-          />
-        ))}
-      </div>
+      {layers.previous && <WallpaperLayer key={layers.previous.id} wallpaper={layers.previous} />}
+      <WallpaperLayer
+        key={layers.current.id}
+        wallpaper={layers.current}
+        entering={Boolean(layers.previous)}
+        onEntered={() => setLayers((state) => ({ ...state, previous: null }))}
+      />
+      {layers.current.original && <Stars />}
       <div className="backdrop-vignette" />
     </div>
   );

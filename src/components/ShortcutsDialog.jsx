@@ -12,6 +12,7 @@ const SHORTCUTS = [
   [["R"], "Repeat: off → all → one"],
   [["Q"], "Queue"],
   [["T"], "Sleep timer"],
+  [["W"], "Wallpaper"],
   [["F"], "Fullscreen"],
   [["?"], "This help"],
 ];

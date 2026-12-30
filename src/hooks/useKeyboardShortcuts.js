@@ -35,7 +35,8 @@ export function useKeyboardShortcuts(bindings) {
       const handler = latest.current[combo] ?? latest.current[key];
       if (!handler) return;
 
-      event.preventDefault();
+      // Never block Escape's default: that's what closes native <dialog>s.
+      if (event.key !== "Escape") event.preventDefault();
       handler(event);
     };
 

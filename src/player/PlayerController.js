@@ -223,10 +223,14 @@ export class PlayerController {
     const order = buildOrder(ids, startId, this.state.shuffle);
     this.applyVolume();
     this.resumeAt = startAt;
+    // A fresh start (including "Try again") gives every song another chance.
+    this.consecutiveErrors = 0;
+    this.wantsToPlay = false;
 
     this.setState({
       status: "ready",
       error: null,
+      unavailable: [],
       ids,
       order,
       pos: order.indexOf(startId),
@@ -259,8 +263,11 @@ export class PlayerController {
         this.setState({ isBuffering: true });
         break;
       case PlayerState.CUED:
-        this.setState({ isBuffering: false });
+        this.setState({ isBuffering: this.wantsToPlay });
         this.syncTrackMeta();
+        // YouTube drops playVideo() calls made while a song is still being
+        // cued, so honour an early press of "play" now that it's ready.
+        if (this.wantsToPlay) this.yt?.playVideo();
         break;
       case PlayerState.ENDED:
         this.handleEnded();
@@ -315,7 +322,10 @@ export class PlayerController {
     if (playable.length === 0 || this.consecutiveErrors > order.length) {
       this.setState({
         status: "error",
-        error: "None of the songs in this playlist can be played here right now.",
+        // When *every* song fails, it's almost never the songs: YouTube is
+        // usually blocking this network (VPNs often trigger its bot check).
+        error:
+          "YouTube wouldn't play any songs on this connection. If you're using a VPN, turn it off and try again.",
       });
       return;
     }

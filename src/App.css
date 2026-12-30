@@ -114,6 +114,81 @@ button {
   animation: breathe 24s ease-in-out infinite alternate;
 }
 
+/* --- Wallpapers ----------------------------------------------------------- */
+
+.wallpaper {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.wallpaper.is-entering {
+  animation: wallpaper-in 0.9s var(--ease) both;
+}
+
+@keyframes wallpaper-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Blurred, darkened copy that fills the space around a painting. */
+.wallpaper-fill {
+  position: absolute;
+  inset: -80px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.25) brightness(0.5);
+}
+
+/* The painting itself, shown whole like framed art, clear of the top bar. */
+.wallpaper-frame {
+  position: absolute;
+  inset: calc(76px + var(--safe-top)) 24px calc(16px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 2.5s var(--ease);
+}
+
+.wallpaper-art {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  box-shadow:
+    0 30px 90px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.backdrop.is-playing .wallpaper-frame {
+  animation: breathe-soft 24s ease-in-out infinite alternate;
+}
+
+@keyframes breathe-soft {
+  to {
+    transform: scale(1.025);
+  }
+}
+
+/* Tall, narrow screens (phones): let the painting fill the screen instead. */
+@media (max-aspect-ratio: 4/5) {
+  .wallpaper-frame {
+    inset: 0;
+  }
+
+  .wallpaper-art {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+    object-position: center 25%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
 @keyframes breathe {
   from {
     transform: scale(1);
@@ -1071,6 +1146,134 @@ kbd {
   text-align: center;
 }
 
+/* --- Wallpaper picker ----------------------------------------------------- */
+
+.wallpaper-dialog {
+  width: min(760px, calc(100% - 24px));
+  max-height: calc(100svh - 48px);
+}
+
+.wallpaper-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 12px;
+}
+
+.wallpaper-option {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 8px;
+  border: none;
+  border-radius: 14px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wallpaper-option img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition:
+    transform 0.25s var(--ease),
+    box-shadow 0.2s ease;
+}
+
+.wallpaper-option:hover img {
+  transform: translateY(-2px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.3),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wallpaper-option.is-selected img {
+  box-shadow:
+    0 0 0 2px var(--gold),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.wallpaper-option.is-selected::after {
+  content: "✓";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1b1405;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Spinner while a wallpaper downloads. */
+.wallpaper-option.is-loading::before {
+  content: "";
+  position: absolute;
+  top: calc((100% - 44px) / 2 - 16px);
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--gold);
+  animation: spin 0.8s linear infinite;
+  z-index: 1;
+}
+
+.wallpaper-name {
+  margin-top: 6px;
+  padding: 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.wallpaper-deity {
+  padding: 0 2px;
+  font-size: 11.5px;
+  color: var(--ink-faint);
+}
+
+.wallpaper-credit {
+  margin: 14px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.wallpaper-credit a {
+  color: var(--gold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.wallpaper-credit a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+  .wallpaper-dialog {
+    padding: 16px 14px;
+  }
+
+  .wallpaper-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .wallpaper-name {
+    font-size: 12px;
+  }
+}
+
 .notice-card {
   width: min(400px, calc(100% - 32px));
   padding: 24px;
@@ -1256,7 +1459,8 @@ kbd {
   }
 
   .vinyl.is-spinning,
-  .backdrop.is-playing .backdrop-image {
+  .backdrop.is-playing .backdrop-image,
+  .backdrop.is-playing .wallpaper-frame {
     animation: none !important;
   }
 

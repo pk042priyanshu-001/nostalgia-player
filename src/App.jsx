@@ -5,11 +5,13 @@ import { usePlayer } from "./hooks/usePlayer";
 import { useToasts } from "./hooks/useToasts";
 import { useFullscreen } from "./hooks/useFullscreen";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
+import { useWallpaper } from "./hooks/useWallpaper";
 import { Backdrop } from "./components/Backdrop";
 import { TopBar } from "./components/TopBar";
 import { PlayerCard } from "./components/PlayerCard";
 import { QueuePanel } from "./components/QueuePanel";
 import { ShortcutsDialog } from "./components/ShortcutsDialog";
+import { WallpaperPicker } from "./components/WallpaperPicker";
 import { Toasts } from "./components/Toasts";
 
 export default function App() {
@@ -19,6 +21,8 @@ export default function App() {
   const [queueOpen, setQueueOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [sleepMenuOpen, setSleepMenuOpen] = useState(false);
+  const [wallpapersOpen, setWallpapersOpen] = useState(false);
+  const { wallpaper, chooseWallpaper, loadingId } = useWallpaper();
   const fullscreen = useFullscreen();
   const ready = state.status === "ready";
 
@@ -79,6 +83,7 @@ export default function App() {
     r: () => ready && controller.cycleRepeat(),
     q: () => ready && setQueueOpen((open) => !open),
     t: () => setSleepMenuOpen((open) => !open),
+    w: () => setWallpapersOpen((open) => !open),
     f: () => fullscreen.toggle(),
     "?": () => setShortcutsOpen((open) => !open),
     Escape: () => {
@@ -89,7 +94,7 @@ export default function App() {
 
   return (
     <main className="experience">
-      <Backdrop isPlaying={state.isPlaying} />
+      <Backdrop isPlaying={state.isPlaying} wallpaper={wallpaper} />
 
       {/* The real YouTube player lives here, invisible. We only use its audio. */}
       <div ref={hostRef} className="youtube-host" aria-hidden="true" />
@@ -105,6 +110,7 @@ export default function App() {
         onOpenQueue={() => setQueueOpen(true)}
         onShare={share}
         onShowShortcuts={() => setShortcutsOpen(true)}
+        onOpenWallpapers={() => setWallpapersOpen(true)}
         fullscreen={fullscreen}
       />
 
@@ -133,6 +139,13 @@ export default function App() {
       />
 
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
+      <WallpaperPicker
+        open={wallpapersOpen}
+        onClose={() => setWallpapersOpen(false)}
+        currentId={wallpaper.id}
+        loadingId={loadingId}
+        onChoose={chooseWallpaper}
+      />
       <Toasts toasts={toasts} />
     </main>
   );
