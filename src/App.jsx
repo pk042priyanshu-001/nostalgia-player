@@ -6,6 +6,7 @@ import { useToasts } from "./hooks/useToasts";
 import { useFullscreen } from "./hooks/useFullscreen";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { useWallpaper } from "./hooks/useWallpaper";
+import { shareMessage, whatsAppUrl } from "./lib/share";
 import { Backdrop } from "./components/Backdrop";
 import { TopBar } from "./components/TopBar";
 import { PlayerCard } from "./components/PlayerCard";
@@ -44,22 +45,21 @@ export default function App() {
     return () => window.removeEventListener("online", onOnline);
   }, [state.status, controller]);
 
+  // Open WhatsApp with a ready-written message about the current song.
   const share = useCallback(async () => {
+    const { title, author } = controller.getSnapshot().track;
     const url = controller.shareUrl();
-    const title = controller.getSnapshot().track.title || APP_NAME;
 
-    // Phones get the native share sheet; desktops get a copied link.
-    if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
-      try {
-        await navigator.share({ title, text: `🎵 ${title}`, url });
-      } catch {
-        // User closed the share sheet.
-      }
+    const tab = window.open(whatsAppUrl(shareMessage({ title, author, url })), "_blank");
+    if (tab) {
+      tab.opener = null; // the new page doesn't need access to this one
       return;
     }
+
+    // The browser blocked the new tab, so offer the link instead.
     try {
       await navigator.clipboard.writeText(url);
-      showToast("Link copied: it opens straight to this song");
+      showToast("Couldn't open WhatsApp, so the song link was copied instead");
     } catch {
       window.prompt("Copy this link:", url);
     }

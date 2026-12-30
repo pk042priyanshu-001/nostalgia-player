@@ -27,7 +27,7 @@ export function TopBar({
         onSelect={onSleepSelect}
       />
 
-      <button type="button" className="chip" onClick={onShare} disabled={!ready} aria-label="Share this song" title="Share this song">
+      <button type="button" className="chip" onClick={onShare} disabled={!ready} aria-label="Share this song on WhatsApp" title="Share on WhatsApp">
         <ShareIcon size={17} />
       </button>
 

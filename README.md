@@ -13,7 +13,7 @@ artwork of Lord Shiva.
 - **Queue drawer** with every song's title and artwork, plus search. Tap any song to play it.
 - **Sleep timer** (15 min to 1½ h, or "end of this song"). The music fades out gently before stopping.
 - **Picks up where you left off:** the song, the position in it, your volume, shuffle and repeat are remembered.
-- **Share a song:** copies a link (or opens the share sheet on phones) that opens straight to that song.
+- **Share on WhatsApp:** opens WhatsApp with a ready-written message and a link that opens straight to the current song.
 - **Keyboard shortcuts:** press `?` to see them all.
 - **Handles problems on its own:** songs that can't be embedded are skipped, network failures show a "Try again" screen, and it retries automatically when you come back online.
 - **Wallpapers:** choose from the original artwork or 11 public-domain paintings of Shiva, Krishna, Ram, Hanuman, Ganesh, Lakshmi, Saraswati, Durga and Murugan (press `W`). Your choice is remembered, and wallpapers crossfade when you switch.
@@ -62,9 +62,8 @@ every push and pull request, so you'll see a ✅ or ❌ next to each commit.
 The build uses relative paths, so `dist/` would also work on any other static
 host (GitHub Pages, Vercel, Cloudflare Pages…).
 
-**Tip:** link previews on WhatsApp and similar apps work best with an absolute
-image URL. Change the `og:image` line in `index.html` to the full URL, e.g.
-`https://<your-site>.netlify.app/og-image.jpg`.
+Link previews on WhatsApp show `public/og-image.jpg`. On Netlify its full address is
+filled in automatically during the build (see `vite.config.js`).
 
 ## How it works
 
